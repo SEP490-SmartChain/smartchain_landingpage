@@ -1,15 +1,23 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ORCA — SaaS Tự Động Điều Phối Đơn Hàng Đa Kho &amp; Phân Bổ Vận Chuyển</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>ORCA Fulfillment | Dịch vụ lưu kho, soạn hàng và đóng gói</title>
     <meta
       name="description"
-      content="ORCA giúp shop online giao hàng nhanh hơn 1–4 ngày, không còn lo hàng hết hạn, tự động chọn kho và hãng vận chuyển tối ưu."
+      content="Gửi hàng vào kho ORCA để được kiểm đếm, lưu kho và đóng gói theo từng đơn. Theo dõi kiện hàng, đối chiếu tiền thu hộ và xem gói phù hợp với shop của bạn."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      try {
+        if (localStorage.getItem('orca-champagne-theme') === 'light') {
+          document.documentElement.removeAttribute('data-theme');
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

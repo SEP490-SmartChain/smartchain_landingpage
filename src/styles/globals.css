@@ -1,50 +1,290 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
-/* Import Fonts from Google Fonts: Inter, Plus Jakarta Sans, Space Grotesk */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-:root {
-  --background: #ffffff;
-  --foreground: #0f172a;
+@layer base {
+  :root {
+    color: var(--sc-text-primary);
+    background: var(--sc-bg-primary);
+    font-family: var(--sc-font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  --font-mono: 'Space Grotesk', monospace;
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-  /* Landing page tokens (dark theme) */
-  --sc-bg: #050b14;
+  html {
+    min-width: 20rem;
+    scroll-behavior: smooth;
+    background: var(--sc-bg-primary);
+  }
+
+  body {
+    min-width: 20rem;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    background: var(--sc-bg-primary);
+    color: var(--sc-text-primary);
+    font-family: var(--sc-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color var(--sc-transition-base),
+      color var(--sc-transition-base);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  ::selection {
+    color: #04130e;
+    background: #34d399;
+  }
+
+  ::-webkit-scrollbar {
+    width: 0.4rem;
+    height: 0.4rem;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--sc-border-strong);
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+@layer components {
+  /* Smoked Glass & Brushed Titanium Card with Top Specular Gleam */
+  .sc-luxury-card {
+    position: relative;
+    border: 1px solid var(--sc-border-default);
+    border-radius: 1.5rem;
+    background: var(--sc-bg-surface);
+    box-shadow: var(--sc-shadow-card);
+  }
+
+  .sc-luxury-card::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: -1px;
+    left: 12%;
+    right: 12%;
+    height: 1px;
+    background: var(--sc-champagne-gleam);
+  }
+
+  /* Bespoke Champagne-Anodized Card for Custom Enterprise Tier */
+  .sc-champagne-card {
+    position: relative;
+    border: 1px solid var(--sc-champagne-soft);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 0%, var(--sc-champagne-soft), transparent 70%),
+      var(--sc-bg-surface);
+    box-shadow: var(--sc-shadow-card);
+  }
+
+  .sc-champagne-card::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: -1px;
+    left: 8%;
+    right: 8%;
+    height: 1px;
+    background: var(--sc-champagne-gleam);
+  }
+
+  /* Floating Spatial Satellite Card (Ramp / Mercury Multi-Z Depth) */
+  .sc-spatial-card {
+    position: relative;
+    border: 1px solid var(--sc-border-strong);
+    border-radius: 1.25rem;
+    background: var(--sc-glass-surface);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    box-shadow: var(--sc-shadow-card);
+  }
+
+  .sc-spatial-card::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    top: -1px;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: var(--sc-champagne-gleam);
+  }
+
+  /* Architectural Coordinate Blueprint Field */
+  .sc-atelier-grid {
+    background-image:
+      linear-gradient(to right, var(--sc-grid-hairline) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--sc-grid-hairline) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Bespoke Champagne Range Slider */
+  .sc-luxury-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--sc-bg-recessed);
+    border: 1px solid var(--sc-border-default);
+    cursor: pointer;
+  }
+
+  .sc-luxury-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--sc-champagne);
+    border: 3px solid var(--sc-bg-surface);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+    transition: transform var(--sc-transition-fast);
+  }
+
+  .sc-luxury-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  .sc-luxury-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--sc-champagne);
+    border: 3px solid var(--sc-bg-surface);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+    transition: transform var(--sc-transition-fast);
+  }
+
+  /* Floating Whisper-Glass Capsule Nav */
+  .sc-luxury-nav {
+    border: 1px solid var(--sc-border-default);
+    background: var(--sc-topbar-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow:
+      0 18px 44px -16px rgb(0 0 0 / 35%),
+      inset 0 1px 0 rgb(255 255 255 / 8%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .sc-luxury-nav {
+      background: var(--sc-bg-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  /* Mercury / Devialet Platinum-Alabaster Pill Button */
+  .sc-btn-platinum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border-radius: 999px;
+    background: var(--sc-btn-bg);
+    color: var(--sc-btn-text);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow:
+      0 10px 28px -8px rgb(0 0 0 / 35%),
+      inset 0 1px 0 rgb(255 255 255 / 45%);
+    cursor: pointer;
+    transition:
+      background-color var(--sc-transition-fast),
+      transform var(--sc-transition-fast),
+      box-shadow var(--sc-transition-base);
+  }
+
+  .sc-btn-platinum:hover {
+    background: var(--sc-btn-hover);
+    transform: translateY(-1.5px);
+  }
+
+  .sc-btn-platinum:active {
+    transform: scale(0.985) translateY(0);
+  }
+
+  /* Whisper Hairline Ghost Pill */
+  .sc-btn-whisper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border: 1px solid var(--sc-border-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sc-text-primary);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    transition:
+      border-color var(--sc-transition-fast),
+      background-color var(--sc-transition-fast),
+      transform var(--sc-transition-fast);
+  }
+
+  .sc-btn-whisper:hover {
+    border-color: var(--sc-champagne);
+    background: var(--sc-champagne-soft);
+    transform: translateY(-1.5px);
+  }
+
+  .sc-btn-whisper:active {
+    transform: scale(0.985) translateY(0);
+  }
+
+  .sc-btn-orb {
+    display: inline-flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--sc-btn-capsule);
+    transition: transform var(--sc-transition-base);
+  }
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--sc-shadow-focus);
 }
 
-/* Additional resets beyond Tailwind preflight */
-a {
-  text-decoration: none;
-  color: inherit;
-}
-
-ul,
-ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-/* Shared animations — used across Modal, Drawer, FileViewer, Topbar */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -54,45 +294,13 @@ ol {
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(1rem) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideLeft {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-/* Landing page — replaces Motion whileInView (no JS overhead, no React re-render) */
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

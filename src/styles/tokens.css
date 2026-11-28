@@ -1,83 +1,115 @@
 /**
- * ORCA Design Tokens
- * Shared brand foundations plus the landing page's dark spatial theme.
+ * ORCA — Quiet Tech Luxury System ("Obsidian Velvet & Emerald Titanium")
+ * Original ORCA Deep Teal & Emerald palette (#0f766e / #10b981 / #34d399)
+ * across both Light and Dark themes.
  */
 
 :root {
-  --sc-primary: #0f766e;
-  --sc-primary-hover: #0d645d;
-  --sc-accent: #10b981;
-  --sc-accent-light: #d1fae5;
-  --sc-accent-alpha-10: rgba(16, 185, 129, 0.1);
-  --sc-accent-alpha-20: rgba(16, 185, 129, 0.2);
+  color-scheme: light;
 
+  /* Crisp Cool Alabaster & Slate Mist Light Mode */
   --sc-bg-primary: #f8fafc;
   --sc-bg-secondary: #f1f5f9;
+  --sc-bg-recessed: #e2e8f0;
+  --sc-bg-surface: #ffffff;
   --sc-bg-elevated: #ffffff;
+  --sc-glass-surface: rgb(255 255 255 / 88%);
+  --sc-topbar-bg: rgb(248 250 252 / 86%);
+  --sc-grid-hairline: rgb(15 23 42 / 5%);
 
-  --sc-border-light: #f1f5f9;
-  --sc-border-default: #e2e8f0;
-  --sc-border-strong: #cbd5e1;
+  /* Original ORCA Deep Teal & Emerald Accents */
+  --sc-champagne: #0f766e;
+  --sc-champagne-soft: rgb(16 185 129 / 16%);
+  --sc-champagne-gleam: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(16 185 129 / 45%) 50%,
+    transparent 100%
+  );
 
+  /* Primary Button: ORCA Deep Emerald-Teal (5.47:1 contrast with #FFFFFF) */
+  --sc-btn-bg: #0f766e;
+  --sc-btn-hover: #115e59;
+  --sc-btn-text: #ffffff;
+  --sc-btn-capsule: rgb(255 255 255 / 18%);
+
+  /* Whisper Borders */
+  --sc-border-light: rgb(15 23 42 / 6%);
+  --sc-border-default: rgb(15 23 42 / 10%);
+  --sc-border-strong: rgb(15 23 42 / 18%);
+
+  /* Editorial Ink */
   --sc-text-primary: #0f172a;
   --sc-text-secondary: #475569;
-  --sc-text-tertiary: #94a3b8;
-  --sc-text-disabled: #cbd5e1;
+  --sc-text-tertiary: #64748b;
 
-  --sc-success: #0f766e;
-  --sc-success-bg: #f0fdfa;
-  --sc-success-border: #99f6e4;
-  --sc-warning: #f59e0b;
-  --sc-warning-bg: #fef3c7;
-  --sc-warning-border: #fcd34d;
-  --sc-error: #ef4444;
-  --sc-error-bg: #fee2e2;
-  --sc-error-border: #fecaca;
-  --sc-info: #3b82f6;
-  --sc-info-bg: #dbeafe;
-  --sc-info-border: #bfdbfe;
+  /* Functional Statuses */
+  --sc-status-ok: #059669;
+  --sc-status-ok-bg: rgb(16 185 129 / 12%);
+  --sc-status-warn: #dc2626;
+  --sc-status-warn-bg: rgb(220 38 38 / 8%);
+  --sc-status-info: #0284c7;
+  --sc-status-info-bg: rgb(2 132 199 / 10%);
 
-  --sc-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --sc-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  --sc-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  --sc-shadow-accent: 0 0 20px rgba(16, 185, 129, 0.15);
+  /* Typography */
+  --sc-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --sc-font-serif: 'Cormorant Garamond', Georgia, serif;
+  --sc-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --sc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --sc-spacing-xs: 0.25rem;
-  --sc-spacing-sm: 0.5rem;
-  --sc-spacing-md: 1rem;
-  --sc-spacing-lg: 1.5rem;
-  --sc-spacing-xl: 2rem;
+  --sc-shadow-card: 0 24px 60px -20px rgb(15 23 42 / 9%), 0 2px 6px rgb(15 23 42 / 4%);
+  --sc-shadow-focus: 0 0 0 2px var(--sc-bg-primary), 0 0 0 4px var(--sc-champagne);
+  --sc-ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --sc-transition-fast: 200ms var(--sc-ease-luxury);
+  --sc-transition-base: 340ms var(--sc-ease-luxury);
+}
 
-  --sc-radius-sm: 0.375rem;
-  --sc-radius-md: 0.5rem;
-  --sc-radius-lg: 0.75rem;
-  --sc-radius-xl: 1rem;
+/* Dark Mode: Deep Obsidian & Luminous ORCA Emerald */
+[data-theme='dark'] {
+  color-scheme: dark;
 
-  --sc-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --sc-font-size-xs: 0.75rem;
-  --sc-font-size-sm: 0.875rem;
-  --sc-font-size-base: 1rem;
-  --sc-font-size-lg: 1.125rem;
-  --sc-font-size-xl: 1.25rem;
-  --sc-font-size-2xl: 1.5rem;
-  --sc-font-weight-normal: 400;
-  --sc-font-weight-medium: 500;
-  --sc-font-weight-semibold: 600;
-  --sc-font-weight-bold: 700;
+  --sc-bg-primary: #060d13;
+  --sc-bg-secondary: #0a141d;
+  --sc-bg-recessed: #0f1e2b;
+  --sc-bg-surface: #0c1823;
+  --sc-bg-elevated: #122332;
+  --sc-glass-surface: rgb(12 24 35 / 86%);
+  --sc-topbar-bg: rgb(8 16 24 / 82%);
+  --sc-grid-hairline: rgb(255 255 255 / 4.5%);
 
-  --sc-dark-bg: #050b14;
-  --sc-dark-surface: rgba(5, 11, 20, 0.75);
-  --sc-dark-surface-elevated: rgba(5, 15, 28, 0.9);
-  --sc-dark-border: rgba(255, 255, 255, 0.1);
-  --sc-dark-border-subtle: rgba(255, 255, 255, 0.06);
+  /* Luminous ORCA Emerald & Mint Sheen */
+  --sc-champagne: #34d399;
+  --sc-champagne-soft: rgb(16 185 129 / 18%);
+  --sc-champagne-gleam: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(52 211 153 / 52%) 50%,
+    transparent 100%
+  );
 
-  --sc-neon-mint: #00e599;
-  --sc-neon-amber: #ffb800;
-  --sc-neon-crimson: #ff4444;
-  --sc-neon-violet: #a855f7;
-  --sc-neon-blue: #00b4ff;
+  /* Primary Button: Luminous Emerald Pill (8.3:1 contrast with #04130E) */
+  --sc-btn-bg: #10b981;
+  --sc-btn-hover: #34d399;
+  --sc-btn-text: #04130e;
+  --sc-btn-capsule: rgb(4 19 14 / 14%);
 
-  --sc-transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sc-transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sc-transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* Specular Hairlines */
+  --sc-border-light: rgb(255 255 255 / 6%);
+  --sc-border-default: rgb(255 255 255 / 10%);
+  --sc-border-strong: rgb(255 255 255 / 18%);
+
+  /* Crisp Cool Alabaster & Slate Silver */
+  --sc-text-primary: #f1f5f9;
+  --sc-text-secondary: #94a3b8;
+  --sc-text-tertiary: #64748b;
+
+  --sc-status-ok: #34d399;
+  --sc-status-ok-bg: rgb(52 211 153 / 12%);
+  --sc-status-warn: #f87171;
+  --sc-status-warn-bg: rgb(248 113 113 / 12%);
+  --sc-status-info: #38bdf8;
+  --sc-status-info-bg: rgb(56 189 248 / 12%);
+
+  --sc-shadow-card: 0 32px 72px -20px rgb(0 0 0 / 72%), inset 0 1px 0 rgb(255 255 255 / 7%);
+  --sc-shadow-focus: 0 0 0 2px var(--sc-bg-primary), 0 0 0 4px var(--sc-champagne);
 }

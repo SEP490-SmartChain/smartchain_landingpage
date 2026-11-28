@@ -1,72 +1,60 @@
-import { ADMIN_LOGIN_URL } from '@/config/site';
-import { useI18n } from '@/i18n/I18nContext';
+import { ArrowUpRight } from '@phosphor-icons/react';
+import { motion, useReducedMotion } from 'motion/react';
+
+import { ADMIN_REGISTER_URL } from '@/config/site';
 
 export default function LandingCTA() {
-  const { t } = useI18n();
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
-      className="relative py-20 md:py-32 lg:py-40 px-4 overflow-hidden"
-      style={{ background: '#050B14' }}
       aria-labelledby="cta-headline"
+      className="relative overflow-x-clip border-t border-[var(--sc-border-default)] bg-[var(--sc-bg-primary)] py-28 sm:py-36"
     >
-      {/* Background: radial gradient only — no filter:blur() orb (GPU-expensive during scroll) */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(ellipse 60% 60% at 50% 50%, rgba(0,229,153,0.07) 0%, rgba(0,180,255,0.03) 60%, transparent 80%)',
-        }}
-      />
-
-      <div className="relative max-w-4xl mx-auto text-center">
-        {/* Headline — plain CSS fade-in, no Motion overhead */}
-        <h2
-          id="cta-headline"
-          className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tighter text-white leading-[1.1] mb-5 md:mb-6 animate-[fadeUp_0.8s_ease-out_both]"
-          style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+      <div className="mx-auto max-w-[1140px] px-4 sm:px-8">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          className="sc-champagne-card px-6 py-16 text-center sm:px-16 sm:py-24"
         >
-          {t.cta.headingLine1}
-          <br />
-          <span style={{ color: '#00E599' }}>{t.cta.headingLine2}</span>
-        </h2>
-
-        <p className="text-gray-400 leading-relaxed text-sm sm:text-base lg:text-lg mb-8 md:mb-12 max-w-[48ch] mx-auto px-2 sm:px-0 animate-[fadeUp_0.65s_0.1s_ease-out_both]">
-          {t.cta.subheading}
-        </p>
-
-        {/* CTA buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-4 animate-[fadeUp_0.65s_0.2s_ease-out_both]">
-          <a
-            href={ADMIN_LOGIN_URL}
-            className="group flex items-center gap-2 sm:gap-3 px-6 sm:px-8 py-3 sm:py-4 rounded-full font-semibold text-sm sm:text-base active:scale-[0.97] transition-transform"
-            style={{
-              background: '#00E599',
-              color: '#050B14',
-              boxShadow: '0 0 28px rgba(0,229,153,0.35)',
-            }}
-          >
-            {t.cta.button}
-            <span
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-black/15 group-hover:translate-x-0.5 transition-transform duration-200"
-              aria-hidden="true"
+          <div className="mx-auto max-w-xl">
+            <h2
+              id="cta-headline"
+              className="text-balance font-medium tracking-[-0.03em] text-[var(--sc-text-primary)]"
+              style={{
+                fontFamily: 'var(--sc-font-display)',
+                fontSize: 'clamp(2.15rem, 4.4vw, 3.5rem)',
+                lineHeight: 1.08,
+              }}
             >
-              →
-            </span>
-          </a>
-          <a
-            href="#pricing"
-            className="flex items-center gap-2 px-6 sm:px-8 py-3 sm:py-4 rounded-full text-xs sm:text-sm font-medium text-white border border-white/15 hover:border-white/40 transition-colors"
-          >
-            {t.cta.secondary}
-          </a>
-        </div>
+              Sẵn sàng giao việc kho{' '}
+              <span
+                className="italic font-medium text-[var(--sc-champagne)]"
+                style={{ fontFamily: 'var(--sc-font-serif)', fontSize: '1.08em' }}
+              >
+                cho ORCA?
+              </span>
+            </h2>
 
-        {/* Trust note */}
-        <p className="mt-8 text-xs text-gray-600 animate-[fadeIn_0.5s_0.4s_ease-out_both]">
-          Không yêu cầu thẻ tín dụng · Hỗ trợ onboarding miễn phí 30 ngày
-        </p>
+            <p className="mx-auto mt-4 text-base leading-[1.7] text-[var(--sc-text-secondary)]">
+              Tạo tài khoản doanh nghiệp để xem gói và điều khoản trước khi ký hợp đồng.
+            </p>
+
+            <div className="mt-9 flex justify-center">
+              <a
+                href={ADMIN_REGISTER_URL}
+                className="sc-btn-platinum group py-2.5 pl-7 pr-2.5 text-[15px]"
+              >
+                <span>Tạo tài khoản doanh nghiệp</span>
+                <span className="sc-btn-orb group-hover:translate-x-0.5 group-hover:-translate-y-[1px]">
+                  <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                </span>
+              </a>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

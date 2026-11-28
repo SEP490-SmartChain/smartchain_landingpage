@@ -1,363 +1,1124 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
-import { Line, Html } from '@react-three/drei';
+import { ContactShadows, Edges, Grid, Html, Line, RoundedBox } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
-import { useI18n } from '@/i18n/I18nContext';
-
-// ── Types ──────────────────────────────────────────────────────────────────────
 export interface LandingCanvasHandle {
   setCameraTarget: (x: number, y: number, z: number) => void;
   setCameraPos: (x: number, y: number, z: number) => void;
   setAccentColor: (hex: string) => void;
   setSceneIndex: (idx: number) => void;
+  setScrollProgress: (p: number) => void;
 }
 
 export interface LandingCanvasProps {
   onSelectNode?: (idx: number) => void;
   paused?: boolean;
+  theme?: 'light' | 'dark';
 }
 
 export const NODES_DATA = [
   {
     id: 0,
     stopIdx: 1,
-    tag: 'NỖI ĐAU 01',
-    name: 'Hàng Ở Một Nơi, Khách Ba Miền',
-    shortLabel: 'Giao Xa & Chậm',
-    code: 'PAIN-01',
-    pos: [-2.6, 0, -2.6] as [number, number, number],
-    accent: '#FFB800',
-    icon: '⚠️',
+    shortLabel: '01 · Nhập kho & Kiểm đếm',
+    pos: [-0.6, 0, -1.75] as [number, number, number],
+    accent: '#14b8a6',
+    lightAccent: '#0f766e',
   },
   {
     id: 1,
     stopIdx: 2,
-    tag: 'NỖI ĐAU 02',
-    name: 'Hàng Hết Hạn Do Thiếu Quản Lý Lô',
-    shortLabel: 'Hàng Hết Hạn',
-    code: 'PAIN-02',
-    pos: [2.6, 0, -2.6] as [number, number, number],
-    accent: '#FF4444',
-    icon: '⏱️',
+    shortLabel: '02 · Kệ lưu trữ cao tầng',
+    pos: [2.7, 0, -1.75] as [number, number, number],
+    accent: '#34d399',
+    lightAccent: '#059669',
   },
   {
     id: 2,
     stopIdx: 3,
-    tag: 'GIẢI PHÁP 01',
-    name: 'Chọn Kho Gần & Xuất Lô FEFO',
-    shortLabel: 'Kho & Lô FEFO',
-    code: 'SOL-01',
-    pos: [2.6, 0, 2.6] as [number, number, number],
-    accent: '#A855F7',
-    icon: '⚡',
+    shortLabel: '03 · Định tuyến & Đóng gói',
+    pos: [2.7, 0, 1.75] as [number, number, number],
+    accent: '#2dd4bf',
+    lightAccent: '#0d9488',
   },
   {
     id: 3,
     stopIdx: 4,
-    tag: 'GIẢI PHÁP 02',
-    name: 'Chọn Hãng Tự Động & Failover',
-    shortLabel: 'Hãng & Failover',
-    code: 'SOL-02',
-    pos: [-2.6, 0, 2.6] as [number, number, number],
-    accent: '#00B4FF',
-    icon: '💰',
+    shortLabel: '04 · Đối soát tại cửa xuất',
+    pos: [-0.6, 0, 1.75] as [number, number, number],
+    accent: '#10b981',
+    lightAccent: '#047857',
   },
-];
+] as const;
 
-const CONNECTIONS: [number, number][] = [
-  [0, 1],
-  [1, 2],
-  [2, 3],
-  [3, 0],
-  [0, 2],
-  [1, 3],
-];
-
-// ── Orbital Dust Cloud (ThreeUI-inspired: Orbital Dust + Constellation Field) ──
-function OrbitalDust({ count = 280, color }: { count?: number; color: string }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  const t = useRef(0);
-  const positions = useMemo(() => {
-    const arr: THREE.Vector3[] = [];
-    for (let i = 0; i < count; i++) {
-      const r = 4.5 + Math.random() * 6.5;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = (Math.random() - 0.5) * Math.PI * 0.55;
-      arr.push(
-        new THREE.Vector3(
-          r * Math.cos(phi) * Math.cos(theta),
-          r * Math.sin(phi) * 0.7 - 0.5 + Math.random() * 2.2,
-          r * Math.cos(phi) * Math.sin(theta),
-        ),
-      );
-    }
-    return arr;
-  }, [count]);
-
-  const speeds = useMemo(
-    () => Array.from({ length: count }, () => 0.06 + Math.random() * 0.14),
-    [count],
-  );
-  const phases = useMemo(
-    () => Array.from({ length: count }, () => Math.random() * Math.PI * 2),
-    [count],
-  );
-
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  useFrame((_, delta) => {
-    if (!meshRef.current) return;
-    t.current += delta;
-    for (let i = 0; i < count; i++) {
-      const p = positions[i];
-      dummy.position.set(
-        p.x + Math.sin(t.current * speeds[i] + phases[i]) * 0.12,
-        p.y + Math.cos(t.current * speeds[i] * 0.7 + phases[i]) * 0.08,
-        p.z + Math.cos(t.current * speeds[i] + phases[i] * 1.3) * 0.12,
-      );
-      const s = 0.025 + Math.sin(t.current * speeds[i] * 2 + phases[i]) * 0.012;
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      meshRef.current.setMatrixAt(i, dummy.matrix);
-    }
-    meshRef.current.instanceMatrix.needsUpdate = true;
-  });
-
-  const dustColor = useMemo(() => new THREE.Color(color), [color]);
-
-  return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
-      <sphereGeometry args={[1, 4, 4]} />
-      <meshStandardMaterial
-        color={dustColor}
-        emissive={dustColor}
-        emissiveIntensity={2.2}
-        transparent
-        opacity={0.55}
-      />
-    </instancedMesh>
-  );
+function clamp(v: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, v));
 }
 
-// ── Radar Scan Wave (ThreeUI-inspired: Haversine Radius Ring pulse) ─────────────
-function RadarWave({
+function smoothstep(min: number, max: number, value: number) {
+  const x = clamp((value - min) / (max - min), 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
+// ── Smooth Camera Rig ────────────────────────────────────────────────────────
+function CameraRig({
+  posRef,
+  lookRef,
+  mouseRef,
+}: {
+  posRef: React.MutableRefObject<THREE.Vector3>;
+  lookRef: React.MutableRefObject<THREE.Vector3>;
+  mouseRef: React.MutableRefObject<{ x: number; y: number }>;
+}) {
+  const { camera } = useThree();
+  const currentLook = useRef(new THREE.Vector3(-0.6, 0.45, 0));
+
+  useFrame(() => {
+    const targetX = posRef.current.x + mouseRef.current.x * 0.15;
+    const targetY = posRef.current.y + mouseRef.current.y * 0.08;
+    const targetZ = posRef.current.z;
+
+    camera.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), 0.085);
+    currentLook.current.lerp(lookRef.current, 0.085);
+    camera.lookAt(currentLook.current);
+  });
+
+  return null;
+}
+
+// ── Detailed 3D Staff Character ──────────────────────────────────────────────
+function StaffCharacter3D({
   position,
-  color,
-  active,
+  rotationY = 0,
+  vestColor = '#10b981',
+  holdingScanner = false,
+  animated = false,
 }: {
   position: [number, number, number];
-  color: string;
-  active: boolean;
+  rotationY?: number;
+  vestColor?: string;
+  holdingScanner?: boolean;
+  animated?: boolean;
 }) {
-  const ring1 = useRef<THREE.Mesh>(null);
-  const ring2 = useRef<THREE.Mesh>(null);
-  const t = useRef(0);
+  const armRef = useRef<THREE.Group>(null);
 
-  useFrame((_, delta) => {
-    if (!active) return;
-    t.current += delta;
-
-    const p1 = (t.current * 0.55) % 1;
-    const p2 = (t.current * 0.55 + 0.5) % 1;
-
-    if (ring1.current) {
-      const s1 = 0.5 + p1 * 2.8;
-      ring1.current.scale.setScalar(s1);
-      (ring1.current.material as THREE.MeshStandardMaterial).opacity = (1 - p1) * 0.55;
-    }
-    if (ring2.current) {
-      const s2 = 0.5 + p2 * 2.8;
-      ring2.current.scale.setScalar(s2);
-      (ring2.current.material as THREE.MeshStandardMaterial).opacity = (1 - p2) * 0.55;
+  useFrame(() => {
+    if (animated && armRef.current) {
+      armRef.current.rotation.x = -0.5 + Math.sin(Date.now() * 0.004) * 0.2;
     }
   });
 
-  if (!active) return null;
-
   return (
-    <group position={[position[0], -0.34, position[2]]}>
-      <mesh ref={ring1} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.6, 0.68, 48]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={3.5}
-          transparent
-          opacity={0.5}
-          depthWrite={false}
-        />
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[-0.035, 0.08, 0]} castShadow>
+        <capsuleGeometry args={[0.024, 0.09, 6, 8]} />
+        <meshStandardMaterial color="#181b24" roughness={0.7} />
       </mesh>
-      <mesh ref={ring2} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.6, 0.68, 48]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={3.5}
-          transparent
-          opacity={0.3}
-          depthWrite={false}
-        />
+      <mesh position={[0.035, 0.08, 0]} castShadow>
+        <capsuleGeometry args={[0.024, 0.09, 6, 8]} />
+        <meshStandardMaterial color="#181b24" roughness={0.7} />
       </mesh>
+
+      <RoundedBox args={[0.13, 0.17, 0.08]} radius={0.025} position={[0, 0.22, 0]} castShadow>
+        <meshStandardMaterial color={vestColor} roughness={0.35} />
+      </RoundedBox>
+      <mesh position={[0, 0.2, 0.042]}>
+        <boxGeometry args={[0.125, 0.02, 0.005]} />
+        <meshStandardMaterial color="#a7f3d0" emissive="#34d399" emissiveIntensity={0.8} />
+      </mesh>
+
+      <mesh position={[0, 0.35, 0]} castShadow>
+        <sphereGeometry args={[0.052, 14, 14]} />
+        <meshStandardMaterial color="#f1d7b6" roughness={0.5} />
+      </mesh>
+
+      <mesh position={[0, 0.38, 0]} castShadow>
+        <sphereGeometry args={[0.056, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.8]} />
+        <meshStandardMaterial color="#10b981" roughness={0.28} metalness={0.2} />
+      </mesh>
+
+      <group ref={armRef} position={[0.085, 0.27, 0]} rotation={[-0.55, 0, 0]}>
+        <mesh position={[0, -0.05, 0.02]}>
+          <capsuleGeometry args={[0.02, 0.08, 6, 8]} />
+          <meshStandardMaterial color="#0f172a" />
+        </mesh>
+        {holdingScanner && (
+          <group position={[0, -0.1, 0.06]}>
+            <RoundedBox args={[0.07, 0.015, 0.09]} radius={0.005}>
+              <meshStandardMaterial color="#6ee7b7" emissive="#10b981" emissiveIntensity={1.6} />
+            </RoundedBox>
+          </group>
+        )}
+      </group>
     </group>
   );
 }
 
-// ── Laser Glow Stream (ThreeUI-inspired: Stream Convergence with data packets) ─
-function LaserStream({
-  from,
-  to,
-  color,
-  speed = 0.35,
-  offset = 0,
-  active = true,
+// ── High-Contrast ORCA Emerald-Teal Logistics Truck ──────────────────────────
+function LogisticsTruckMesh({
+  rotationY = 0,
+  trailerColor = '#0d9488',
+  stripeColor = '#5eead4',
+  cabColor = '#ffffff',
+  scale = 0.8,
 }: {
-  from: [number, number, number];
-  to: [number, number, number];
-  color: string;
-  speed?: number;
-  offset?: number;
-  active?: boolean;
+  rotationY?: number;
+  trailerColor?: string;
+  stripeColor?: string;
+  cabColor?: string;
+  scale?: number;
 }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const glowRef = useRef<THREE.Mesh>(null);
-  const t = useRef(offset);
-
-  const curve = useMemo(() => {
-    const midX = (from[0] + to[0]) / 2;
-    const midY = Math.max(from[1], to[1]) + 1.4;
-    const midZ = (from[2] + to[2]) / 2;
-    return new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(...from),
-      new THREE.Vector3(midX, midY, midZ),
-      new THREE.Vector3(...to),
-    );
-  }, [from, to]);
-
-  useFrame((_, delta) => {
-    if (!active || !ref.current) return;
-    t.current = (t.current + delta * speed) % 1;
-    const pos = curve.getPoint(t.current);
-    ref.current.position.copy(pos);
-    if (glowRef.current) glowRef.current.position.copy(pos);
-  });
-
-  if (!active) return null;
-
-  const c = new THREE.Color(color);
-
   return (
-    <>
-      {/* Core bright packet */}
-      <mesh ref={ref}>
-        <boxGeometry args={[0.1, 0.07, 0.1]} />
-        <meshStandardMaterial color={c} emissive={c} emissiveIntensity={8} />
+    <group rotation={[0, rotationY, 0]} scale={scale}>
+      <RoundedBox args={[1.45, 0.08, 0.56]} radius={0.02} position={[0, 0.14, 0]}>
+        <meshStandardMaterial color="#111827" metalness={0.55} roughness={0.45} />
+      </RoundedBox>
+
+      <RoundedBox
+        args={[0.98, 0.54, 0.56]}
+        radius={0.04}
+        smoothness={3}
+        position={[-0.2, 0.45, 0]}
+        castShadow
+      >
+        <meshStandardMaterial color={trailerColor} roughness={0.28} metalness={0.22} />
+        <Edges color={stripeColor} lineWidth={1.3} />
+      </RoundedBox>
+
+      <mesh position={[-0.2, 0.46, 0.285]}>
+        <boxGeometry args={[0.82, 0.065, 0.01]} />
+        <meshStandardMaterial color={stripeColor} emissive={stripeColor} emissiveIntensity={1.35} />
       </mesh>
-      {/* Glow halo around packet */}
-      <mesh ref={glowRef}>
-        <sphereGeometry args={[0.18, 8, 8]} />
-        <meshStandardMaterial
-          color={c}
-          emissive={c}
-          emissiveIntensity={3}
-          transparent
-          opacity={0.28}
-        />
+      <mesh position={[-0.2, 0.46, -0.285]}>
+        <boxGeometry args={[0.82, 0.065, 0.01]} />
+        <meshStandardMaterial color={stripeColor} emissive={stripeColor} emissiveIntensity={1.35} />
       </mesh>
-    </>
+
+      <RoundedBox args={[0.22, 0.14, 0.5]} radius={0.03} position={[0.42, 0.62, 0]}>
+        <meshStandardMaterial color={cabColor} roughness={0.2} />
+      </RoundedBox>
+
+      <RoundedBox
+        args={[0.38, 0.4, 0.52]}
+        radius={0.05}
+        smoothness={3}
+        position={[0.48, 0.37, 0]}
+        castShadow
+      >
+        <meshStandardMaterial color={cabColor} roughness={0.2} metalness={0.15} />
+        <Edges color="#94a3b8" lineWidth={0.9} />
+      </RoundedBox>
+
+      <RoundedBox args={[0.03, 0.18, 0.44]} radius={0.01} position={[0.665, 0.43, 0]}>
+        <meshStandardMaterial color="#0f766e" emissive="#2dd4bf" emissiveIntensity={0.55} />
+      </RoundedBox>
+
+      {[-0.18, 0.18].map((hz) => (
+        <mesh key={hz} position={[0.675, 0.24, hz]}>
+          <boxGeometry args={[0.02, 0.05, 0.09]} />
+          <meshStandardMaterial color="#ffffff" emissive="#ccfbf1" emissiveIntensity={2.8} />
+        </mesh>
+      ))}
+
+      {[
+        [-0.5, 0.11, 0.28],
+        [-0.5, 0.11, -0.28],
+        [-0.18, 0.11, 0.28],
+        [-0.18, 0.11, -0.28],
+        [0.46, 0.11, 0.28],
+        [0.46, 0.11, -0.28],
+      ].map(([wx, wy, wz]) => (
+        <group key={`${wx}-${wz}`} position={[wx, wy, wz]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.11, 0.11, 0.08, 18]} />
+            <meshStandardMaterial color="#090d14" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.042, 0]}>
+            <cylinderGeometry args={[0.055, 0.055, 0.01, 14]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
 }
 
-// ── Connection Route with Glow Line ───────────────────────────────────────────
-function ConnectionRoute({
+// ── Scroll-Driven Inbound & Outbound Truck Fleet ─────────────────────────────
+function ScrollDrivenTruckFleet({ scrollRef }: { scrollRef: React.MutableRefObject<number> }) {
+  const inboundTruckRef = useRef<THREE.Group>(null);
+  const outboundTruck1Ref = useRef<THREE.Group>(null);
+  const outboundTruck2Ref = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    const p = scrollRef.current;
+
+    if (inboundTruckRef.current) {
+      const enterT = smoothstep(0.0, 0.14, p);
+      const targetX = -5.2 + enterT * 2.85;
+      inboundTruckRef.current.position.x += (targetX - inboundTruckRef.current.position.x) * 0.16;
+    }
+
+    if (outboundTruck1Ref.current) {
+      const exitT1 = smoothstep(0.76, 0.94, p);
+      const targetX1 = -2.5 - exitT1 * 3.3;
+      outboundTruck1Ref.current.position.x +=
+        (targetX1 - outboundTruck1Ref.current.position.x) * 0.16;
+    }
+    if (outboundTruck2Ref.current) {
+      const exitT2 = smoothstep(0.81, 0.99, p);
+      const targetX2 = -2.5 - exitT2 * 2.4;
+      outboundTruck2Ref.current.position.x +=
+        (targetX2 - outboundTruck2Ref.current.position.x) * 0.16;
+    }
+  });
+
+  return (
+    <group position={[0, 0.02, 0]}>
+      {/* Inbound ORCA Signature Deep-Teal Cargo Truck */}
+      <group ref={inboundTruckRef} position={[-5.2, 0, -1.75]}>
+        <LogisticsTruckMesh
+          rotationY={0}
+          trailerColor="#0d9488"
+          stripeColor="#5eead4"
+          cabColor="#ffffff"
+          scale={0.78}
+        />
+      </group>
+
+      {/* Outbound 3PL Truck #1 (ORCA Emerald) */}
+      <group ref={outboundTruck1Ref} position={[-2.5, 0, 1.35]}>
+        <LogisticsTruckMesh
+          rotationY={Math.PI}
+          trailerColor="#059669"
+          stripeColor="#6ee7b7"
+          cabColor="#ffffff"
+          scale={0.76}
+        />
+      </group>
+
+      {/* Outbound 3PL Truck #2 (Deep Jade-Cyan) */}
+      <group ref={outboundTruck2Ref} position={[-2.5, 0, 2.25]}>
+        <LogisticsTruckMesh
+          rotationY={Math.PI}
+          trailerColor="#0f766e"
+          stripeColor="#99f6e4"
+          cabColor="#ffffff"
+          scale={0.76}
+        />
+      </group>
+    </group>
+  );
+}
+
+// ── HIGH-CONTRAST ORCA EMERALD-TEAL 3D FULFILLMENT CENTER ────────────────────
+function EncompassingWarehouseShell({
+  scrollRef,
+  isLight,
+}: {
+  scrollRef: React.MutableRefObject<number>;
+  isLight: boolean;
+}) {
+  const roofAndWallsRef = useRef<THREE.Group>(null);
+  const inboundDoorRef = useRef<THREE.Mesh>(null);
+  const outboundDoor1Ref = useRef<THREE.Mesh>(null);
+  const outboundDoor2Ref = useRef<THREE.Mesh>(null);
+  const [showExteriorBadge, setShowExteriorBadge] = useState(true);
+
+  useFrame(() => {
+    const p = scrollRef.current;
+    const openEnter = smoothstep(0.11, 0.17, p);
+    const closeExit = 1 - smoothstep(0.79, 0.85, p);
+    const openAmount = openEnter * closeExit;
+
+    if (openAmount < 0.35 && !showExteriorBadge) setShowExteriorBadge(true);
+    if (openAmount >= 0.35 && showExteriorBadge) setShowExteriorBadge(false);
+
+    if (roofAndWallsRef.current) {
+      const targetY = openAmount * 6.5;
+      roofAndWallsRef.current.position.y += (targetY - roofAndWallsRef.current.position.y) * 0.15;
+      roofAndWallsRef.current.visible = roofAndWallsRef.current.position.y < 5.6;
+    }
+
+    if (inboundDoorRef.current) {
+      const doorOpen = smoothstep(0.04, 0.13, p);
+      inboundDoorRef.current.position.y = 0.56 + doorOpen * 0.72;
+      inboundDoorRef.current.scale.y = Math.max(0.1, 1 - doorOpen * 0.85);
+    }
+
+    const outDoorOpen = smoothstep(0.74, 0.83, p);
+    if (outboundDoor1Ref.current) {
+      outboundDoor1Ref.current.position.y = 0.56 + outDoorOpen * 0.72;
+      outboundDoor1Ref.current.scale.y = Math.max(0.1, 1 - outDoorOpen * 0.85);
+    }
+    if (outboundDoor2Ref.current) {
+      outboundDoor2Ref.current.position.y = 0.56 + outDoorOpen * 0.72;
+      outboundDoor2Ref.current.scale.y = Math.max(0.1, 1 - outDoorOpen * 0.85);
+    }
+  });
+
+  const apronColor = isLight ? '#0f172a' : '#0b131e';
+  const indoorFloorColor = isLight ? '#0b1b29' : '#0d1a26';
+
+  return (
+    <group>
+      {/* ── A. HIGH-CONTRAST OBSIDIAN BASE APRON + INDOOR SLAB ── */}
+      <group position={[-4.3, -0.04, 0]}>
+        <RoundedBox args={[4.8, 0.1, 6.2]} radius={0.03} position={[0, -0.05, 0]} receiveShadow>
+          <meshStandardMaterial color={apronColor} roughness={0.8} />
+          <Edges color="#14b8a6" lineWidth={1.3} />
+        </RoundedBox>
+
+        {/* Crisp Emerald & Mint Dock Guide Markings */}
+        {[-2.15, -1.35].map((gz) => (
+          <Line
+            key={gz}
+            points={[
+              [0.6, 0.01, gz],
+              [2.35, 0.01, gz],
+            ]}
+            color="#2dd4bf"
+            lineWidth={2.0}
+          />
+        ))}
+        {[0.95, 1.75, 2.65].map((gz) => (
+          <Line
+            key={gz}
+            points={[
+              [0.6, 0.01, gz],
+              [2.35, 0.01, gz],
+            ]}
+            color="#34d399"
+            lineWidth={1.8}
+          />
+        ))}
+
+        {/* Luminous Highway Lane Markings */}
+        <Line
+          points={[
+            [-2.2, 0.01, -1.75],
+            [0.4, 0.01, -1.75],
+          ]}
+          color="#2dd4bf"
+          lineWidth={2.0}
+          dashed
+          dashScale={2.5}
+        />
+        <Line
+          points={[
+            [-2.2, 0.01, 1.8],
+            [0.4, 0.01, 1.8],
+          ]}
+          color="#34d399"
+          lineWidth={2.0}
+          dashed
+          dashScale={2.5}
+        />
+        <Line
+          points={[
+            [-2.3, 0.01, 0],
+            [2.3, 0.01, 0],
+          ]}
+          color="#475569"
+          lineWidth={1.2}
+        />
+      </group>
+
+      {/* 2. Indoor Warehouse Floor with ORCA Teal-Emerald Precision Grid */}
+      <group position={[1.4, -0.03, 0]}>
+        <RoundedBox args={[6.6, 0.12, 6.2]} radius={0.04} position={[0, -0.06, 0]} receiveShadow>
+          <meshStandardMaterial color={indoorFloorColor} roughness={0.68} metalness={0.18} />
+          <Edges color="#14b8a6" lineWidth={1.8} />
+        </RoundedBox>
+
+        <Grid
+          position={[0, 0.005, 0]}
+          args={[6.4, 6.0]}
+          cellSize={0.55}
+          cellThickness={0.6}
+          cellColor="#132f42"
+          sectionSize={2.2}
+          sectionThickness={1.2}
+          sectionColor="#0d9488"
+          fadeDistance={14}
+          fadeStrength={1.2}
+        />
+      </group>
+
+      {/* ── B. GLEAMING PEARL-WHITE BUILDING + SIGNATURE ORCA TEAL-EMERALD CROWN ── */}
+      <group ref={roofAndWallsRef}>
+        {/* Gleaming Crisp Alabaster-Silver Architectural Facade */}
+        <RoundedBox
+          args={[6.56, 1.52, 6.16]}
+          radius={0.04}
+          smoothness={2}
+          position={[1.4, 0.76, 0]}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color="#f1f5f9" roughness={0.34} metalness={0.1} />
+          <Edges color="#64748b" lineWidth={1.1} />
+        </RoundedBox>
+
+        {/* Deep Obsidian Plinth */}
+        <mesh position={[1.4, 0.1, 0]}>
+          <boxGeometry args={[6.6, 0.2, 6.2]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.55} />
+        </mesh>
+
+        {/* Signature ORCA Deep Teal Crown Fascia */}
+        <RoundedBox args={[6.72, 0.22, 6.32]} radius={0.03} position={[1.4, 1.48, 0]} castShadow>
+          <meshStandardMaterial color="#0f766e" roughness={0.28} metalness={0.25} />
+          <Edges color="#5eead4" lineWidth={1.6} />
+        </RoundedBox>
+
+        {/* Glowing Mint-Emerald LED Trim Line Under Crown */}
+        <mesh position={[1.4, 1.35, 0]}>
+          <boxGeometry args={[6.62, 0.035, 6.22]} />
+          <meshStandardMaterial color="#5eead4" emissive="#14b8a6" emissiveIntensity={2.5} />
+        </mesh>
+
+        {/* 2-Story Illuminated Emerald-Tinted Glass Office */}
+        <group position={[0.6, 0.72, 3.09]}>
+          <RoundedBox args={[2.8, 1.15, 0.08]} radius={0.02}>
+            <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.2} />
+            <Edges color="#2dd4bf" />
+          </RoundedBox>
+          {[-0.26, 0.26].map((wy) => (
+            <mesh key={wy} position={[0, wy, 0.045]}>
+              <planeGeometry args={[2.56, 0.42]} />
+              <meshStandardMaterial
+                color="#5eead4"
+                emissive="#0d9488"
+                emissiveIntensity={0.9}
+                roughness={0.12}
+              />
+            </mesh>
+          ))}
+          {[-0.85, 0, 0.85].map((mx) => (
+            <mesh key={mx} position={[mx, 0, 0.05]}>
+              <boxGeometry args={[0.04, 1.12, 0.02]} />
+              <meshStandardMaterial color="#1e293b" />
+            </mesh>
+          ))}
+        </group>
+
+        {/* Vertical Charcoal Steel Columns */}
+        {[2.4, 3.5, 4.6].map((cx) => (
+          <mesh key={cx} position={[cx, 0.74, 3.09]}>
+            <boxGeometry args={[0.08, 1.25, 0.04]} />
+            <meshStandardMaterial color="#334155" metalness={0.55} />
+          </mesh>
+        ))}
+
+        {/* Cantilevered ORCA Teal Dock Canopy */}
+        <RoundedBox args={[0.75, 0.08, 5.8]} radius={0.02} position={[-2.22, 1.18, 0]} castShadow>
+          <meshStandardMaterial color="#0f766e" roughness={0.28} metalness={0.25} />
+          <Edges color="#5eead4" lineWidth={1.5} />
+        </RoundedBox>
+        <mesh position={[-2.2, 1.13, 0]}>
+          <boxGeometry args={[0.5, 0.02, 5.5]} />
+          <meshStandardMaterial color="#a7f3d0" emissive="#34d399" emissiveIntensity={2.0} />
+        </mesh>
+
+        {/* DOCK 01: Inbound Loading Bay */}
+        <group position={[-1.89, 0, -1.75]}>
+          <mesh position={[-0.02, 0.56, 0]}>
+            <boxGeometry args={[0.06, 1.05, 0.96]} />
+            <meshStandardMaterial color="#0f172a" />
+          </mesh>
+          <mesh ref={inboundDoorRef} position={[-0.04, 0.56, 0]}>
+            <boxGeometry args={[0.04, 0.96, 0.82]} />
+            <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
+            <Edges color="#94a3b8" />
+          </mesh>
+          {[-0.44, 0.44].map((bz) => (
+            <mesh key={bz} position={[-0.06, 0.16, bz]}>
+              <boxGeometry args={[0.06, 0.22, 0.06]} />
+              <meshStandardMaterial color="#10b981" />
+            </mesh>
+          ))}
+          <mesh position={[-0.05, 1.28, 0]}>
+            <boxGeometry args={[0.04, 0.06, 0.32]} />
+            <meshStandardMaterial color="#14b8a6" emissive="#14b8a6" emissiveIntensity={2.8} />
+          </mesh>
+        </group>
+
+        {/* DOCK 02 & DOCK 03: Outbound 3PL Loading Bays */}
+        {[
+          { z: 1.35, ref: outboundDoor1Ref, color: '#10b981' },
+          { z: 2.25, ref: outboundDoor2Ref, color: '#2dd4bf' },
+        ].map((bay) => (
+          <group key={bay.z} position={[-1.89, 0, bay.z]}>
+            <mesh position={[-0.02, 0.56, 0]}>
+              <boxGeometry args={[0.06, 1.05, 0.78]} />
+              <meshStandardMaterial color="#0f172a" />
+            </mesh>
+            <mesh ref={bay.ref} position={[-0.04, 0.56, 0]}>
+              <boxGeometry args={[0.04, 0.96, 0.66]} />
+              <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
+              <Edges color="#94a3b8" />
+            </mesh>
+            {[-0.36, 0.36].map((bz) => (
+              <mesh key={bz} position={[-0.06, 0.16, bz]}>
+                <boxGeometry args={[0.06, 0.22, 0.06]} />
+                <meshStandardMaterial color="#10b981" />
+              </mesh>
+            ))}
+            <mesh position={[-0.05, 1.28, 0]}>
+              <boxGeometry args={[0.04, 0.06, 0.28]} />
+              <meshStandardMaterial
+                color={bay.color}
+                emissive={bay.color}
+                emissiveIntensity={2.8}
+              />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Sloped Architectural Gable Roof */}
+        <group position={[1.4, 1.58, 0]}>
+          <group position={[0, 0.2, -1.52]} rotation={[0.14, 0, 0]}>
+            <RoundedBox args={[6.64, 0.06, 3.12]} radius={0.02} castShadow>
+              <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.32} />
+              <Edges color="#64748b" lineWidth={1.0} />
+            </RoundedBox>
+            <mesh position={[0, 0.035, 0]}>
+              <boxGeometry args={[5.6, 0.01, 0.65]} />
+              <meshStandardMaterial
+                color="#2dd4bf"
+                emissive="#0d9488"
+                emissiveIntensity={0.55}
+                roughness={0.15}
+                metalness={0.55}
+              />
+            </mesh>
+          </group>
+
+          <group position={[0, 0.2, 1.52]} rotation={[-0.14, 0, 0]}>
+            <RoundedBox args={[6.64, 0.06, 3.12]} radius={0.02} castShadow>
+              <meshStandardMaterial color="#475569" roughness={0.45} metalness={0.32} />
+              <Edges color="#64748b" lineWidth={1.0} />
+            </RoundedBox>
+            <mesh position={[0, 0.035, 0]}>
+              <boxGeometry args={[5.6, 0.01, 0.65]} />
+              <meshStandardMaterial
+                color="#2dd4bf"
+                emissive="#0d9488"
+                emissiveIntensity={0.55}
+                roughness={0.15}
+                metalness={0.55}
+              />
+            </mesh>
+          </group>
+
+          <RoundedBox args={[6.68, 0.07, 0.26]} radius={0.02} position={[0, 0.42, 0]}>
+            <meshStandardMaterial color="#0f766e" roughness={0.28} />
+            <Edges color="#5eead4" />
+          </RoundedBox>
+        </group>
+
+        {/* Crisp High-Contrast Exterior Roof Badge */}
+        {showExteriorBadge && (
+          <Html position={[1.4, 2.35, 0]} center className="pointer-events-none select-none">
+            <div
+              className="flex items-center gap-2 rounded-full border border-[#34d399]/60 bg-[#07131c]/95 px-4 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-white whitespace-nowrap shadow-2xl backdrop-blur-md"
+              style={{ fontFamily: 'var(--sc-font-mono)' }}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#34d399] animate-pulse" />
+              <span>TRUNG TÂM KHO VẬN ORCA</span>
+            </div>
+          </Html>
+        )}
+      </group>
+    </group>
+  );
+}
+
+// ── 3D Warehouse Forklift ────────────────────────────────────────────────────
+function Forklift3D({
+  position,
+  rotationY = 0,
+  moveAxis,
+  moveRange = 0.4,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  moveAxis?: 'x' | 'z';
+  moveRange?: number;
+}) {
+  const ref = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    if (!ref.current || !moveAxis) return;
+    const offset = Math.sin(Date.now() * 0.0018) * moveRange;
+    if (moveAxis === 'x') ref.current.position.x = position[0] + offset;
+    else ref.current.position.z = position[2] + offset;
+  });
+
+  return (
+    <group ref={ref} position={position} rotation={[0, rotationY, 0]}>
+      <RoundedBox args={[0.34, 0.18, 0.24]} radius={0.03} position={[0, 0.12, 0]} castShadow>
+        <meshStandardMaterial color="#0d9488" roughness={0.3} />
+      </RoundedBox>
+      <RoundedBox args={[0.24, 0.22, 0.22]} radius={0.02} position={[-0.02, 0.3, 0]}>
+        <meshStandardMaterial color="#0f172a" wireframe />
+      </RoundedBox>
+      <mesh position={[0.19, 0.26, 0]}>
+        <boxGeometry args={[0.03, 0.42, 0.18]} />
+        <meshStandardMaterial color="#64748b" metalness={0.7} />
+      </mesh>
+      <RoundedBox args={[0.22, 0.18, 0.22]} radius={0.02} position={[0.31, 0.2, 0]} castShadow>
+        <meshStandardMaterial color="#10b981" roughness={0.35} />
+        <Edges color="#a7f3d0" />
+      </RoundedBox>
+    </group>
+  );
+}
+
+// ── Zone Floor Pad Inside the Warehouse ──────────────────────────────────────
+function StagePlatform({
+  width = 2.5,
+  depth = 2.1,
+  accent,
+  active,
+  hovered,
+}: {
+  width?: number;
+  depth?: number;
+  accent: string;
+  active: boolean;
+  hovered: boolean;
+}) {
+  const highlighted = active || hovered;
+
+  return (
+    <group>
+      <RoundedBox
+        args={[width, 0.05, depth]}
+        radius={0.03}
+        smoothness={2}
+        position={[0, 0.025, 0]}
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color={highlighted ? '#11333b' : '#0c222b'}
+          roughness={0.55}
+          metalness={0.18}
+        />
+        <Edges threshold={15} color={accent} lineWidth={highlighted ? 2.6 : 1.4} />
+      </RoundedBox>
+    </group>
+  );
+}
+
+// ── STAGE 01: Khu Kiểm Đếm & Tiếp Nhận Hàng ──────────────────────────────────
+function Stage01Receiving({ accent }: { accent: string }) {
+  const scanRef = useRef<THREE.Mesh>(null);
+
+  useFrame(() => {
+    if (scanRef.current) {
+      scanRef.current.position.x = 0.0 + Math.sin(Date.now() * 0.003) * 0.35;
+    }
+  });
+
+  return (
+    <group position={[0, 0.05, 0]}>
+      <RoundedBox args={[1.45, 0.1, 0.38]} radius={0.02} position={[0.0, 0.12, 0]}>
+        <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.3} />
+        <Edges color="#94a3b8" />
+      </RoundedBox>
+
+      <RoundedBox args={[0.2, 0.46, 0.5]} radius={0.02} position={[0.0, 0.34, 0]}>
+        <meshStandardMaterial color="#0f172a" roughness={0.3} />
+        <Edges color={accent} lineWidth={1.6} />
+      </RoundedBox>
+
+      <mesh ref={scanRef} position={[0.0, 0.26, 0]}>
+        <boxGeometry args={[0.02, 0.24, 0.36]} />
+        <meshStandardMaterial
+          color={accent}
+          emissive={accent}
+          emissiveIntensity={2.8}
+          transparent
+          opacity={0.7}
+        />
+      </mesh>
+
+      {[-0.45, 0.0, 0.45].map((cx, i) => (
+        <RoundedBox
+          key={cx}
+          args={[0.2, 0.17, 0.2]}
+          radius={0.02}
+          position={[cx, 0.26, 0]}
+          castShadow
+        >
+          <meshStandardMaterial color={i === 1 ? '#34d399' : '#0d9488'} roughness={0.35} />
+          <Edges color="#ffffff" lineWidth={0.7} />
+        </RoundedBox>
+      ))}
+
+      <StaffCharacter3D
+        position={[-0.25, 0, 0.44]}
+        rotationY={Math.PI}
+        vestColor="#10b981"
+        holdingScanner
+        animated
+      />
+      <StaffCharacter3D
+        position={[0.35, 0, 0.44]}
+        rotationY={-Math.PI / 1.25}
+        vestColor="#0d9488"
+        holdingScanner
+        animated
+      />
+
+      <Forklift3D position={[-0.2, 0, -0.58]} rotationY={0} moveAxis="x" moveRange={0.32} />
+
+      <group position={[0.62, 0, -0.55]}>
+        <RoundedBox args={[0.44, 0.05, 0.44]} radius={0.01} position={[0, 0.025, 0]}>
+          <meshStandardMaterial color="#475569" />
+        </RoundedBox>
+        <RoundedBox args={[0.34, 0.22, 0.34]} radius={0.02} position={[0, 0.16, 0]} castShadow>
+          <meshStandardMaterial color="#14b8a6" roughness={0.35} />
+          <Edges color="#a7f3d0" />
+        </RoundedBox>
+      </group>
+    </group>
+  );
+}
+
+// ── STAGE 02: Khu Kho Kệ Cao Tầng & Quản Lý Hạn Dùng ────────────────────────
+function Stage02StorageRacks({ accent }: { accent: string }) {
+  const rackRows = [-0.66, 0.0, 0.66];
+  const bays = [-0.84, -0.28, 0.28, 0.84];
+  const levels = [0.18, 0.48, 0.78];
+
+  return (
+    <group position={[0, 0.05, 0]}>
+      {rackRows.map((rz, rIdx) => (
+        <group key={rz} position={[0.1, 0, rz]}>
+          {levels.map((ly) => (
+            <mesh key={ly} position={[0, ly, 0]}>
+              <boxGeometry args={[2.2, 0.035, 0.34]} />
+              <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} />
+            </mesh>
+          ))}
+
+          {bays.map((bx, bIdx) => (
+            <group key={bx} position={[bx, 0, 0]}>
+              <mesh position={[-0.22, 0.48, -0.15]}>
+                <boxGeometry args={[0.035, 0.96, 0.035]} />
+                <meshStandardMaterial color="#94a3b8" metalness={0.7} />
+              </mesh>
+              <mesh position={[0.22, 0.48, 0.15]}>
+                <boxGeometry args={[0.035, 0.96, 0.035]} />
+                <meshStandardMaterial color="#94a3b8" metalness={0.7} />
+              </mesh>
+
+              {levels.map((ly, lIdx) => {
+                const isPriority = (rIdx + bIdx + lIdx) % 3 === 0;
+                const boxColor = isPriority
+                  ? accent
+                  : (rIdx + bIdx) % 2 === 0
+                    ? '#0d9488'
+                    : '#0f766e';
+                return (
+                  <RoundedBox
+                    key={ly}
+                    args={[0.34, 0.18, 0.26]}
+                    radius={0.02}
+                    position={[0, ly + 0.11, 0]}
+                    castShadow
+                  >
+                    <meshStandardMaterial
+                      color={boxColor}
+                      emissive={isPriority ? accent : '#000000'}
+                      emissiveIntensity={isPriority ? 0.4 : 0}
+                      roughness={0.32}
+                    />
+                    <Edges color={isPriority ? '#a7f3d0' : '#99f6e4'} lineWidth={0.85} />
+                  </RoundedBox>
+                );
+              })}
+            </group>
+          ))}
+        </group>
+      ))}
+
+      <Forklift3D position={[-1.15, 0, 0]} rotationY={Math.PI / 2} moveAxis="z" moveRange={0.42} />
+      <StaffCharacter3D
+        position={[-1.12, 0, 0.76]}
+        rotationY={0.4}
+        vestColor="#059669"
+        holdingScanner
+        animated
+      />
+    </group>
+  );
+}
+
+// ── STAGE 03: Mô Hình Định Tuyến Đa Điểm & Đóng Gói ─────────────────────────
+function Stage03RoutingAndPacking({ accent }: { accent: string }) {
+  const holoGlobeRef = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame((_, delta) => {
+    if (holoGlobeRef.current) holoGlobeRef.current.rotation.y += delta * 0.65;
+    if (ringRef.current) ringRef.current.rotation.z -= delta * 0.8;
+  });
+
+  const routingArcs = useMemo(() => {
+    const hubNorth = new THREE.Vector3(-0.22, 0.24, -0.22);
+    const hubCentral = new THREE.Vector3(0.02, 0.24, 0.02);
+    const hubSouth = new THREE.Vector3(0.24, 0.24, 0.22);
+    const c1 = new THREE.QuadraticBezierCurve3(
+      hubNorth,
+      new THREE.Vector3(-0.1, 0.48, -0.1),
+      hubCentral,
+    );
+    const c2 = new THREE.QuadraticBezierCurve3(
+      hubCentral,
+      new THREE.Vector3(0.14, 0.48, 0.12),
+      hubSouth,
+    );
+    return [
+      c1.getPoints(16).map((p) => [p.x, p.y, p.z] as [number, number, number]),
+      c2.getPoints(16).map((p) => [p.x, p.y, p.z] as [number, number, number]),
+    ];
+  }, []);
+
+  return (
+    <group position={[0, 0.05, 0]}>
+      <group position={[-0.8, 0, -0.05]}>
+        <mesh position={[0, 0.09, 0]} castShadow>
+          <cylinderGeometry args={[0.48, 0.54, 0.18, 24]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.3} />
+          <Edges color={accent} lineWidth={1.5} />
+        </mesh>
+
+        <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.44, 32]} />
+          <meshBasicMaterial color="#14b8a6" transparent opacity={0.22} />
+        </mesh>
+
+        <mesh ref={ringRef} position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.38, 0.44, 32]} />
+          <meshBasicMaterial color={accent} side={THREE.DoubleSide} transparent opacity={0.95} />
+        </mesh>
+
+        <mesh ref={holoGlobeRef} position={[0, 0.46, 0]}>
+          <icosahedronGeometry args={[0.22, 1]} />
+          <meshStandardMaterial
+            color="#34d399"
+            emissive="#10b981"
+            emissiveIntensity={2.2}
+            wireframe
+            transparent
+            opacity={0.88}
+          />
+        </mesh>
+
+        {[
+          [-0.22, 0.24, -0.22],
+          [0.02, 0.24, 0.02],
+          [0.24, 0.24, 0.22],
+        ].map(([hx, hy, hz]) => (
+          <mesh key={`${hx}-${hz}`} position={[hx, hy, hz]}>
+            <sphereGeometry args={[0.048, 12, 12]} />
+            <meshStandardMaterial color="#ffffff" emissive="#10b981" emissiveIntensity={3} />
+          </mesh>
+        ))}
+        {routingArcs.map((pts, idx) => (
+          <Line
+            key={idx === 0 ? 'north-central' : 'central-south'}
+            points={pts}
+            color="#2dd4bf"
+            lineWidth={2.2}
+          />
+        ))}
+
+        <StaffCharacter3D
+          position={[-0.42, 0, 0.46]}
+          rotationY={Math.PI * 0.75}
+          vestColor="#0d9488"
+          holdingScanner
+          animated
+        />
+      </group>
+
+      <group position={[0.44, 0, 0]}>
+        <RoundedBox args={[1.6, 0.12, 0.38]} radius={0.02} position={[0, 0.12, -0.44]} castShadow>
+          <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+          <Edges color={accent} />
+        </RoundedBox>
+
+        <RoundedBox args={[0.2, 0.42, 0.5]} radius={0.02} position={[0, 0.33, -0.44]}>
+          <meshStandardMaterial color="#0f172a" roughness={0.3} />
+          <Edges color="#2dd4bf" lineWidth={1.5} />
+        </RoundedBox>
+
+        {[-0.52, 0, 0.52].map((bx, i) => (
+          <RoundedBox
+            key={bx}
+            args={[0.22, 0.17, 0.22]}
+            radius={0.02}
+            position={[bx, 0.26, -0.44]}
+            castShadow
+          >
+            <meshStandardMaterial color={i === 1 ? '#34d399' : '#0d9488'} roughness={0.32} />
+            <Edges color="#ffffff" lineWidth={0.8} />
+          </RoundedBox>
+        ))}
+
+        {[-0.4, 0.4].map((sx, idx) => (
+          <group key={sx} position={[sx, 0, 0.22]}>
+            <RoundedBox args={[0.54, 0.24, 0.36]} radius={0.02} position={[0, 0.12, 0]} castShadow>
+              <meshStandardMaterial color="#334155" roughness={0.4} />
+              <Edges color="#99f6e4" />
+            </RoundedBox>
+            <mesh position={[-0.1, 0.25, 0]}>
+              <boxGeometry args={[0.22, 0.02, 0.22]} />
+              <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.3} />
+            </mesh>
+            <RoundedBox
+              args={[0.18, 0.15, 0.18]}
+              radius={0.015}
+              position={[-0.1, 0.33, 0]}
+              castShadow
+            >
+              <meshStandardMaterial color="#10b981" roughness={0.42} />
+              <Edges color="#d1fae5" />
+            </RoundedBox>
+            <RoundedBox args={[0.16, 0.13, 0.02]} radius={0.01} position={[0.14, 0.31, -0.11]}>
+              <meshStandardMaterial color="#5eead4" emissive="#0d9488" emissiveIntensity={1.4} />
+            </RoundedBox>
+            <StaffCharacter3D
+              position={[0, 0, 0.36]}
+              rotationY={Math.PI}
+              vestColor={idx === 0 ? '#10b981' : '#0f766e'}
+              animated
+            />
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+// ── STAGE 04: Khu Bàn Giao & Đối Soát Tại Cửa Xuất ──────────────────────────
+function Stage04HandoverInside({ accent }: { accent: string }) {
+  return (
+    <group position={[0, 0.05, 0]}>
+      {[-0.42, 0.42].map((lz, i) => (
+        <group key={lz} position={[0.2, 0, lz]}>
+          <RoundedBox args={[0.92, 0.04, 0.52]} radius={0.01} position={[0, 0.02, 0]}>
+            <meshStandardMaterial color="#1e293b" />
+            <Edges color={i === 0 ? accent : '#2dd4bf'} />
+          </RoundedBox>
+          {[-0.24, 0.2].map((px) => (
+            <RoundedBox
+              key={px}
+              args={[0.26, 0.22, 0.28]}
+              radius={0.02}
+              position={[px, 0.15, 0]}
+              castShadow
+            >
+              <meshStandardMaterial color={i === 0 ? '#10b981' : '#0d9488'} roughness={0.34} />
+              <Edges color="#ffffff" lineWidth={0.8} />
+            </RoundedBox>
+          ))}
+        </group>
+      ))}
+
+      <RoundedBox args={[0.28, 0.26, 0.36]} radius={0.02} position={[-0.65, 0.13, 0]} castShadow>
+        <meshStandardMaterial color="#334155" />
+        <Edges color={accent} />
+      </RoundedBox>
+
+      <StaffCharacter3D
+        position={[-0.38, 0, 0.25]}
+        rotationY={-Math.PI / 2}
+        vestColor="#10b981"
+        holdingScanner
+        animated
+      />
+      <StaffCharacter3D
+        position={[-0.88, 0, 0.25]}
+        rotationY={Math.PI / 2}
+        vestColor="#0f766e"
+        animated
+      />
+    </group>
+  );
+}
+
+// ── Animated AGV Parcel Shuttle ──────────────────────────────────────────────
+function AgvParcelShuttle({
   from,
   to,
   color,
-  broken = false,
+  offset = 0,
 }: {
   from: [number, number, number];
   to: [number, number, number];
   color: string;
-  broken?: boolean;
+  offset?: number;
 }) {
-  const pts = useMemo(() => {
+  const ref = useRef<THREE.Group>(null);
+  const curve = useMemo(() => {
     const midX = (from[0] + to[0]) / 2;
-    const midY = Math.max(from[1], to[1]) + 0.45;
     const midZ = (from[2] + to[2]) / 2;
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(...from),
-      new THREE.Vector3(midX, midY, midZ),
-      new THREE.Vector3(...to),
+    return new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(from[0], 0.02, from[2]),
+      new THREE.Vector3(midX, 0.02, midZ),
+      new THREE.Vector3(to[0], 0.02, to[2]),
     );
-    return curve.getPoints(24).map((p) => [p.x, p.y, p.z] as [number, number, number]);
   }, [from, to]);
 
-  if (broken) {
-    return (
-      <Line
-        points={pts}
-        color="#FF3333"
-        lineWidth={1.2}
-        transparent
-        opacity={0.35}
-        dashed
-        dashScale={2}
-      />
-    );
-  }
+  const points = useMemo(
+    () => curve.getPoints(20).map((p) => [p.x, p.y, p.z] as [number, number, number]),
+    [curve],
+  );
 
-  return <Line points={pts} color={color} lineWidth={1.8} transparent opacity={0.7} />;
+  useFrame(() => {
+    if (!ref.current) return;
+    const t = (Date.now() * 0.00022 + offset) % 1;
+    const pos = curve.getPoint(t);
+    ref.current.position.copy(pos);
+  });
+
+  return (
+    <group>
+      <Line points={points} color="#14b8a6" lineWidth={1.5} dashed dashScale={4} />
+      <group ref={ref}>
+        <RoundedBox args={[0.22, 0.05, 0.22]} radius={0.02} position={[0, 0.035, 0]}>
+          <meshStandardMaterial color="#334155" />
+        </RoundedBox>
+        <RoundedBox args={[0.15, 0.13, 0.15]} radius={0.02} position={[0, 0.12, 0]} castShadow>
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.65} />
+        </RoundedBox>
+      </group>
+    </group>
+  );
 }
 
-// ── Warehouse Node ─────────────────────────────────────────────────────────────
-function WarehouseNode({
+// ── Wrapper for Each of the 4 Indoor Stages ──────────────────────────────────
+function WarehouseStageNode({
   node,
-  globalColor,
   activeSceneIdx,
+  isLight,
   onSelect,
 }: {
-  node: (typeof NODES_DATA)[0];
-  globalColor: string;
+  node: (typeof NODES_DATA)[number];
   activeSceneIdx: number;
+  isLight: boolean;
   onSelect?: (idx: number) => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const bodyRef = useRef<THREE.Mesh>(null);
-  const glowRef = useRef<THREE.Mesh>(null);
-  const domeRef = useRef<THREE.Mesh>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
-  const t = useRef(Math.random() * Math.PI * 2);
-
   const isFocused = activeSceneIdx === node.stopIdx;
-  const isCrisis = activeSceneIdx === 2 && (node.id === 0 || node.id === 1);
-  const nodeColor = isCrisis ? '#FF4444' : isFocused || hovered ? node.accent : globalColor;
-
-  useFrame((_, delta) => {
-    t.current += delta;
-    const floatY = Math.sin(t.current * 0.8 + node.id) * (isFocused || hovered ? 0.09 : 0.04);
-    const targetY = node.pos[1] + (isFocused || hovered ? 0.35 : 0) + floatY;
-
-    if (bodyRef.current) {
-      bodyRef.current.position.y += (targetY - bodyRef.current.position.y) * 0.1;
-      const targetScale = isFocused ? 1.2 : hovered ? 1.12 : 1.0;
-      bodyRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
-    }
-    if (ringRef.current) {
-      ringRef.current.rotation.z += delta * (isFocused || hovered ? 1.4 : 0.5);
-    }
-    if (domeRef.current) {
-      domeRef.current.rotation.y += delta * 0.3;
-      domeRef.current.scale.setScalar(
-        isFocused || hovered ? 1 + 0.08 * Math.sin(t.current * 3) : 0.001,
-      );
-    }
-    if (glowRef.current) {
-      glowRef.current.scale.setScalar(
-        isFocused || hovered ? 1.6 + 0.25 * Math.sin(t.current * 2.5) : 1.0,
-      );
-    }
-  });
+  const resolvedAccent = isLight ? node.lightAccent : node.accent;
 
   return (
     <group
@@ -376,439 +1137,122 @@ function WarehouseNode({
         document.body.style.cursor = 'auto';
       }}
     >
-      {/* Invisible Large Hitbox */}
-      <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry args={[1.2, 1.2, 1.8, 16]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      <StagePlatform
+        width={node.id === 1 || node.id === 2 ? 3.1 : 2.3}
+        depth={2.1}
+        accent={node.accent}
+        active={isFocused}
+        hovered={hovered}
+      />
 
-      {/* Ground Glow */}
-      <mesh ref={glowRef} position={[0, -0.3, 0]}>
-        <sphereGeometry args={[0.75, 16, 16]} />
-        <meshStandardMaterial
-          color={nodeColor}
-          transparent
-          opacity={isFocused || hovered ? 0.38 : 0.14}
-          emissive={nodeColor}
-          emissiveIntensity={isFocused || hovered ? 2.2 : 0.7}
-        />
-      </mesh>
+      {node.id === 0 && <Stage01Receiving accent={node.accent} />}
+      {node.id === 1 && <Stage02StorageRacks accent={node.accent} />}
+      {node.id === 2 && <Stage03RoutingAndPacking accent={node.accent} />}
+      {node.id === 3 && <Stage04HandoverInside accent={node.accent} />}
 
-      {/* Radar Ring */}
-      <mesh ref={ringRef} position={[0, -0.35, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.68, 0.8, 32]} />
-        <meshStandardMaterial
-          color={nodeColor}
-          emissive={nodeColor}
-          emissiveIntensity={isFocused || hovered ? 3 : 1.2}
-          transparent
-          opacity={isFocused || hovered ? 0.85 : 0.35}
-        />
-      </mesh>
-
-      {/* Shield Dome */}
-      <mesh ref={domeRef} position={[0, 0.3, 0]}>
-        <sphereGeometry args={[0.95, 18, 18, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial
-          color={nodeColor}
-          emissive={nodeColor}
-          emissiveIntensity={1.5}
-          wireframe
-          transparent
-          opacity={isFocused || hovered ? 0.35 : 0}
-        />
-      </mesh>
-
-      {/* Warehouse Building */}
-      <mesh ref={bodyRef} castShadow>
-        <boxGeometry args={[0.85, 0.55, 0.85]} />
-        <meshStandardMaterial
-          color="#0b1724"
-          emissive="#040c14"
-          emissiveIntensity={isFocused || hovered ? 0.8 : 0.3}
-          roughness={0.2}
-          metalness={0.9}
-        />
-      </mesh>
-
-      {/* Glowing Roof Rim */}
-      <mesh position={[0, 0.3, 0]}>
-        <boxGeometry args={[0.88, 0.04, 0.88]} />
-        <meshStandardMaterial
-          color={nodeColor}
-          emissive={nodeColor}
-          emissiveIntensity={isFocused || hovered ? 5 : 2.2}
-          transparent
-          opacity={0.95}
-        />
-      </mesh>
-
-      {/* Roof Pyramid */}
-      <mesh position={[0, 0.56, 0]}>
-        <coneGeometry args={[0.62, 0.4, 4]} />
-        <meshStandardMaterial color="#06121e" roughness={0.3} metalness={0.8} />
-      </mesh>
-
-      {/* Corner Beacons */}
-      {[
-        [-0.4, 0, -0.4],
-        [0.4, 0, -0.4],
-        [-0.4, 0, 0.4],
-        [0.4, 0, 0.4],
-      ].map((pos) => (
-        <mesh key={pos.join(':')} position={pos as [number, number, number]}>
-          <boxGeometry args={[0.065, 0.6, 0.065]} />
-          <meshStandardMaterial
-            color={nodeColor}
-            emissive={nodeColor}
-            emissiveIntensity={isFocused || hovered ? 5 : 2.2}
-          />
-        </mesh>
-      ))}
-
-      {/* AR Pin */}
-      <Html position={[0, 0.9, 0]} center className="select-none pointer-events-auto">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect?.(node.stopIdx);
-          }}
-          className="group flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono tracking-wide font-bold whitespace-nowrap backdrop-blur-md border transition-all duration-300 shadow-md cursor-pointer hover:scale-110 active:scale-95"
-          style={{
-            background: isFocused
-              ? `${node.accent}33`
-              : hovered
-                ? 'rgba(255,255,255,0.2)'
-                : 'rgba(5,11,20,0.85)',
-            borderColor: isFocused || hovered ? nodeColor : 'rgba(255,255,255,0.15)',
-            color: isFocused || hovered ? '#ffffff' : '#CBD5E1',
-            boxShadow: isFocused || hovered ? `0 0 18px ${nodeColor}88` : 'none',
-          }}
-        >
-          <span
-            className={`w-2 h-2 rounded-full ${isFocused ? 'animate-ping' : ''}`}
-            style={{ background: nodeColor }}
-          />
-          <span>{node.shortLabel}</span>
-          <span className="text-[8px] opacity-60">[{node.code}]</span>
-        </button>
-      </Html>
+      {isFocused && (
+        <Html position={[0, 1.18, 0]} center className="select-none pointer-events-auto">
+          <div
+            className="flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-semibold text-white shadow-xl backdrop-blur-md whitespace-nowrap"
+            style={{
+              background: 'rgba(8, 22, 28, 0.95)',
+              borderColor: node.accent,
+              boxShadow: `0 0 18px ${resolvedAccent}66`,
+            }}
+          >
+            <span className="h-2 w-2 rounded-full" style={{ background: node.accent }} />
+            <span>{node.shortLabel}</span>
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
 
-// ── Central ORCA Core ────────────────────────────────────────────────────────
-function CentralOrcaCore({
-  color,
-  activeSceneIdx,
-  onSelect,
-}: {
-  color: string;
-  activeSceneIdx: number;
-  onSelect?: (idx: number) => void;
-}) {
-  const { t } = useI18n();
-  const [hovered, setHovered] = useState(false);
-  const octRef = useRef<THREE.Mesh>(null);
-  const ring1 = useRef<THREE.Mesh>(null);
-  const ring2 = useRef<THREE.Mesh>(null);
-  const innerGlowRef = useRef<THREE.Mesh>(null);
-  const timeRef = useRef(0);
-
-  const isFocusedCore = activeSceneIdx === 5;
-  const coreColor = isFocusedCore || hovered ? '#00E599' : color;
-
-  useFrame((_, delta) => {
-    timeRef.current += delta;
-    if (octRef.current) {
-      octRef.current.rotation.y += delta * (isFocusedCore || hovered ? 3 : 0.9);
-      octRef.current.rotation.x += delta * (isFocusedCore || hovered ? 1.4 : 0.45);
-      const scale =
-        isFocusedCore || hovered
-          ? 1.4 + 0.18 * Math.sin(timeRef.current * 4)
-          : 1.0 + 0.09 * Math.sin(timeRef.current * 2);
-      octRef.current.scale.setScalar(scale);
-    }
-    if (ring1.current) ring1.current.rotation.z += delta * (isFocusedCore || hovered ? 1.8 : 0.55);
-    if (ring2.current) ring2.current.rotation.x += delta * (isFocusedCore || hovered ? 1.4 : 0.38);
-    if (innerGlowRef.current) {
-      innerGlowRef.current.scale.setScalar(
-        isFocusedCore || hovered
-          ? 1.2 + 0.3 * Math.sin(timeRef.current * 3)
-          : 0.8 + 0.1 * Math.sin(timeRef.current * 1.5),
-      );
-    }
-  });
-
-  return (
-    <group
-      position={[0, 0.45, 0]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect?.(5);
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setHovered(true);
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={() => {
-        setHovered(false);
-        document.body.style.cursor = 'auto';
-      }}
-    >
-      <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[1.2, 16, 16]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-
-      {/* Inner glow orb */}
-      <mesh ref={innerGlowRef}>
-        <sphereGeometry args={[0.28, 16, 16]} />
-        <meshStandardMaterial
-          color={coreColor}
-          emissive={coreColor}
-          emissiveIntensity={isFocusedCore || hovered ? 6 : 3}
-          transparent
-          opacity={0.7}
-        />
-      </mesh>
-
-      {/* Core Octahedron */}
-      <mesh ref={octRef}>
-        <octahedronGeometry args={[0.42, 0]} />
-        <meshStandardMaterial
-          color={coreColor}
-          emissive={coreColor}
-          emissiveIntensity={isFocusedCore || hovered ? 5 : 2.8}
-          wireframe
-        />
-      </mesh>
-
-      {/* Orbit ring 1 */}
-      <mesh ref={ring1} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.78, 0.028, 8, 56]} />
-        <meshStandardMaterial
-          color={coreColor}
-          emissive={coreColor}
-          emissiveIntensity={isFocusedCore || hovered ? 4.5 : 2.8}
-          transparent
-          opacity={0.88}
-        />
-      </mesh>
-
-      {/* Orbit ring 2 */}
-      <mesh ref={ring2} rotation={[0, 0, Math.PI / 4]}>
-        <torusGeometry args={[0.62, 0.02, 6, 40]} />
-        <meshStandardMaterial
-          color={coreColor}
-          emissive={coreColor}
-          emissiveIntensity={isFocusedCore || hovered ? 3.8 : 2.2}
-          transparent
-          opacity={0.72}
-        />
-      </mesh>
-
-      {/* ORCA Core Label */}
-      <Html position={[0, 0.92, 0]} center className="select-none pointer-events-auto">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect?.(5);
-          }}
-          className="group flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-mono font-bold tracking-wide border backdrop-blur-md transition-all duration-300 whitespace-nowrap shadow-lg cursor-pointer hover:scale-110 active:scale-95"
-          style={{
-            background: isFocusedCore || hovered ? 'rgba(0,229,153,0.35)' : 'rgba(5,11,20,0.85)',
-            borderColor: coreColor,
-            color: '#ffffff',
-            boxShadow: `0 0 22px ${coreColor}88`,
-          }}
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>{t.hero.coreLabel}</span>
-        </button>
-      </Html>
-    </group>
-  );
-}
-
-// ── Grid Floor ────────────────────────────────────────────────────────────────
-function GridFloor({ color }: { color: string }) {
-  return (
-    <group position={[0, -0.85, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[28, 28, 26, 26]} />
-        <meshStandardMaterial
-          color={color === '#FF4444' ? '#220505' : '#031222'}
-          wireframe
-          transparent
-          opacity={0.22}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-// ── Camera Rig ─────────────────────────────────────────────────────────────────
-function CameraRig({
-  posRef,
-  lookRef,
-  mouseRef,
-}: {
-  posRef: React.RefObject<THREE.Vector3>;
-  lookRef: React.RefObject<THREE.Vector3>;
-  mouseRef: React.RefObject<{ x: number; y: number }>;
-}) {
-  const { camera } = useThree();
-
-  useFrame(() => {
-    if (!posRef.current || !lookRef.current) return;
-    const mo = mouseRef.current ?? { x: 0, y: 0 };
-    const desiredPos = posRef.current
-      .clone()
-      .add(new THREE.Vector3(mo.x * 0.65, mo.y * 0.35, (mo.x + mo.y) * 0.08));
-    camera.position.lerp(desiredPos, 0.048);
-    const lookMatrix = new THREE.Matrix4().lookAt(camera.position, lookRef.current, camera.up);
-    camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(lookMatrix), 0.048);
-  });
-
-  return null;
-}
-
-// ── Main 3D Scene ──────────────────────────────────────────────────────────────
+// ── Main 3D Scene ────────────────────────────────────────────────────────────
 function MainScene({
   posRef,
   lookRef,
-  accentRef,
   mouseRef,
   sceneIndexRef,
+  scrollRef,
+  isLight,
   onSelectNode,
-  dustCount = 260,
 }: {
-  posRef: React.RefObject<THREE.Vector3>;
-  lookRef: React.RefObject<THREE.Vector3>;
-  accentRef: React.RefObject<string>;
-  mouseRef: React.RefObject<{ x: number; y: number }>;
-  sceneIndexRef: React.RefObject<number>;
+  posRef: React.MutableRefObject<THREE.Vector3>;
+  lookRef: React.MutableRefObject<THREE.Vector3>;
+  accentRef: React.MutableRefObject<string>;
+  mouseRef: React.MutableRefObject<{ x: number; y: number }>;
+  sceneIndexRef: React.MutableRefObject<number>;
+  scrollRef: React.MutableRefObject<number>;
+  isLight: boolean;
   onSelectNode?: (idx: number) => void;
-  dustCount?: number;
 }) {
-  const { t } = useI18n();
-  const nodesData = useMemo(
-    () => [
-      { ...NODES_DATA[0], ...t.hero.nodes.pain1 },
-      { ...NODES_DATA[1], ...t.hero.nodes.pain2 },
-      { ...NODES_DATA[2], ...t.hero.nodes.sol1 },
-      { ...NODES_DATA[3], ...t.hero.nodes.sol2 },
-    ],
-    [t.hero.nodes],
-  );
+  const [activeSceneIdx, setActiveSceneIdx] = useState(0);
+  const interiorRef = useRef<THREE.Group>(null);
 
-  const color = accentRef.current ?? '#00E599';
-  const activeSceneIdx = sceneIndexRef.current ?? 0;
-  const isCrisis = activeSceneIdx === 2 || color === '#FF4444';
-
-  // Laser stream glow color based on scene
-  const streamColor = isCrisis
-    ? '#FF4444'
-    : activeSceneIdx === 3
-      ? '#A855F7'
-      : activeSceneIdx === 4
-        ? '#00B4FF'
-        : '#00E599';
+  useFrame(() => {
+    if (sceneIndexRef.current !== activeSceneIdx) setActiveSceneIdx(sceneIndexRef.current);
+    if (interiorRef.current) {
+      const p = scrollRef.current;
+      interiorRef.current.visible = p >= 0.11 && p <= 0.85;
+    }
+  });
 
   return (
-    <group position={[0, 0.65, 0]}>
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[8, 14, 8]} intensity={0.9} />
-      <pointLight position={[0, 4, 0]} color={color} intensity={isCrisis ? 5 : 3.5} distance={18} />
-      {isCrisis && <pointLight position={[0, 1, 0]} color="#FF3333" intensity={7} distance={14} />}
-      {/* Lens Flare point at core */}
-      <pointLight position={[0, 0.5, 0]} color={color} intensity={1.5} distance={6} />
+    <group position={[0, 0.1, 0]}>
+      <CameraRig posRef={posRef} lookRef={lookRef} mouseRef={mouseRef} />
 
-      {/* ── Orbital Dust Cloud (ThreeUI: Orbital Dust) ── */}
-      <OrbitalDust count={dustCount} color={color} />
+      <ambientLight intensity={1.7} color="#ffffff" />
+      <hemisphereLight args={['#ffffff', '#0f172a', 1.35]} />
+      <directionalLight position={[-10, 16, 12]} intensity={2.5} color="#f8fafc" castShadow />
+      <directionalLight position={[10, 12, -8]} intensity={1.25} color="#5eead4" />
 
-      <GridFloor color={color} />
-      <CentralOrcaCore
-        color={color}
-        activeSceneIdx={activeSceneIdx}
-        onSelect={onSelectNode}
-      />
+      <EncompassingWarehouseShell scrollRef={scrollRef} isLight={isLight} />
 
-      {/* Radar Scan Waves on focused node */}
-      {nodesData.map((node) => (
-        <RadarWave
-          key={node.id}
-          position={node.pos}
-          color={node.accent}
-          active={activeSceneIdx === node.stopIdx}
+      <ScrollDrivenTruckFleet scrollRef={scrollRef} />
+
+      <group ref={interiorRef}>
+        <AgvParcelShuttle
+          from={[0.45, 0, -1.75]}
+          to={[1.3, 0, -1.75]}
+          color="#14b8a6"
+          offset={0.1}
         />
-      ))}
+        <AgvParcelShuttle from={[2.7, 0, -0.7]} to={[2.7, 0, 0.7]} color="#34d399" offset={0.35} />
+        <AgvParcelShuttle from={[1.3, 0, 1.75]} to={[0.45, 0, 1.75]} color="#2dd4bf" offset={0.6} />
 
-      {/* 4 Interactive Nodes */}
-      {nodesData.map((node) => (
-        <WarehouseNode
-          key={node.id}
-          node={node}
-          globalColor={color}
-          activeSceneIdx={activeSceneIdx}
-          onSelect={onSelectNode}
-        />
-      ))}
-
-      {/* ── Connection Route Lines ── */}
-      {CONNECTIONS.map(([a, b]) => {
-        const fromP: [number, number, number] = [
-          NODES_DATA[a].pos[0],
-          NODES_DATA[a].pos[1] + 0.3,
-          NODES_DATA[a].pos[2],
-        ];
-        const toP: [number, number, number] = [
-          NODES_DATA[b].pos[0],
-          NODES_DATA[b].pos[1] + 0.3,
-          NODES_DATA[b].pos[2],
-        ];
-        return (
-          <ConnectionRoute
-            key={`${a}-${b}`}
-            from={fromP}
-            to={toP}
-            color={color}
-            broken={isCrisis}
-          />
-        );
-      })}
-
-      {/* ── Laser Glow Streams (ThreeUI: Stream Convergence) ── */}
-      {!isCrisis &&
-        CONNECTIONS.map(([a, b], i) => (
-          <LaserStream
-            key={`${a}-${b}`}
-            from={[NODES_DATA[a].pos[0], NODES_DATA[a].pos[1] + 0.35, NODES_DATA[a].pos[2]]}
-            to={[NODES_DATA[b].pos[0], NODES_DATA[b].pos[1] + 0.35, NODES_DATA[b].pos[2]]}
-            color={streamColor}
-            speed={0.22 + i * 0.04}
-            offset={i * 0.17}
-            active
+        {NODES_DATA.map((node) => (
+          <WarehouseStageNode
+            key={node.id}
+            node={node}
+            activeSceneIdx={activeSceneIdx}
+            isLight={isLight}
+            onSelect={onSelectNode}
           />
         ))}
+      </group>
 
-      <CameraRig posRef={posRef} lookRef={lookRef} mouseRef={mouseRef} />
+      <ContactShadows
+        position={[0, -0.02, 0]}
+        opacity={isLight ? 0.46 : 0.55}
+        scale={18}
+        blur={2.2}
+        far={4}
+      />
     </group>
   );
 }
 
-// ── Public Canvas Export ───────────────────────────────────────────────────────
 const LandingCanvas = forwardRef<LandingCanvasHandle, LandingCanvasProps>(
-  ({ onSelectNode, paused = false }, ref) => {
-    const posRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 6.8, 8.5));
-    const lookRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.65, 0));
-    const accentRef = useRef<string>('#00E599');
+  ({ onSelectNode, paused = false, theme = 'dark' }, ref) => {
+    const posRef = useRef<THREE.Vector3>(new THREE.Vector3(-5.2, 4.8, 8.2));
+    const lookRef = useRef<THREE.Vector3>(new THREE.Vector3(-0.6, 0.45, 0));
+    const accentRef = useRef<string>('#10b981');
     const sceneIndexRef = useRef<number>(0);
+    const scrollRef = useRef<number>(0);
     const mouseRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+    const isLight = theme === 'light';
 
     useEffect(() => {
       const handleMouseMove = (e: MouseEvent) => {
@@ -818,12 +1262,13 @@ const LandingCanvas = forwardRef<LandingCanvasHandle, LandingCanvasProps>(
         };
       };
       window.addEventListener('mousemove', handleMouseMove, { passive: true });
-      return () => window.removeEventListener('mousemove', handleMouseMove);
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        document.body.style.cursor = 'auto';
+      };
     }, []);
 
-    // Reduce particle count on mobile for performance
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    const dustCount = isMobile ? 80 : 260;
 
     useImperativeHandle(ref, () => ({
       setCameraPos(x, y, z) {
@@ -838,12 +1283,14 @@ const LandingCanvas = forwardRef<LandingCanvasHandle, LandingCanvasProps>(
       setSceneIndex(idx) {
         sceneIndexRef.current = idx;
       },
+      setScrollProgress(p) {
+        scrollRef.current = p;
+      },
     }));
 
     return (
-      // Wider FOV (50°) + closer initial camera = bigger scene feel
       <Canvas
-        camera={{ position: [0, 6.8, 8.5], fov: 50 }}
+        camera={{ position: [-5.2, 4.8, 8.2], fov: 35 }}
         gl={{ antialias: !isMobile, alpha: true }}
         style={{ background: 'transparent', pointerEvents: 'auto' }}
         performance={{ min: 0.5 }}
@@ -855,8 +1302,9 @@ const LandingCanvas = forwardRef<LandingCanvasHandle, LandingCanvasProps>(
           accentRef={accentRef}
           mouseRef={mouseRef}
           sceneIndexRef={sceneIndexRef}
+          scrollRef={scrollRef}
+          isLight={isLight}
           onSelectNode={onSelectNode}
-          dustCount={dustCount}
         />
       </Canvas>
     );
